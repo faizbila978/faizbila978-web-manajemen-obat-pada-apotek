@@ -9,16 +9,19 @@
             <h1 class="text-2xl font-bold text-[#0d2e26]">Monitoring Suhu & Kelembapan</h1>
             <p class="text-sm text-gray-500 mt-1">Pantau kondisi ruang penyimpanan obat dari sensor IoT.</p>
         </div>
-        <form action="{{ route('monitoring.simulate') }}" method="POST">
-            @csrf
-            <button type="submit" class="bg-[#0d2e26] text-white px-4 py-2.5 rounded-xl shadow hover:bg-[#133d33] transition font-medium text-sm whitespace-nowrap">
-                🔄 Simulasi Data Sensor
+        @if($perangkat)
+            <button type="button" onclick="bukaBatas()"
+                    class="bg-[#0d2e26] text-white px-4 py-2.5 rounded-xl shadow hover:bg-[#133d33] transition font-semibold text-sm whitespace-nowrap">
+                ⚙️ Atur Ambang Batas
             </button>
-        </form>
+        @endif
     </div>
 
     @if(session('success'))
         <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm">{{ session('success') }}</div>
+    @endif
+    @if(session('error'))
+        <div class="p-4 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl text-sm">{{ session('error') }}</div>
     @endif
 
     @if($errors->any())
@@ -33,8 +36,34 @@
     @endif
 
 @if(!$perangkat)
-    <div class="p-12 text-center bg-white rounded-2xl border border-gray-100 text-gray-500 text-sm">
-        Belum ada perangkat sensor. Klik <b>Simulasi Data Sensor</b> untuk membuat perangkat dan data contoh.
+    <div class="p-6 bg-white rounded-2xl border border-gray-100 max-w-xl">
+        <h2 class="font-semibold text-gray-800">Daftarkan perangkat sensor</h2>
+        <p class="text-sm text-gray-500 mt-1 mb-4">
+            Belum ada perangkat. Daftarkan sekali saja. Nomor ID yang muncul setelahnya dipakai pada program ESP32 (<code>ID_PERANGKAT</code>).
+        </p>
+
+        @if($errors->any())
+            <div class="mb-3 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm">{{ $errors->first() }}</div>
+        @endif
+
+        <form action="{{ route('monitoring.perangkat') }}" method="POST" class="space-y-3">
+            @csrf
+            <div>
+                <label for="nama_perangkat" class="block text-sm font-medium text-gray-700 mb-1">Nama perangkat</label>
+                <input id="nama_perangkat" name="nama_perangkat" type="text" maxlength="100" required
+                       value="{{ old('nama_perangkat', 'Sensor ESP32 - Gudang Utama') }}"
+                       class="w-full px-4 py-2.5 border rounded-xl focus:ring-2 focus:ring-[#0d2e26] outline-none">
+            </div>
+            <div>
+                <label for="lokasi" class="block text-sm font-medium text-gray-700 mb-1">Lokasi</label>
+                <input id="lokasi" name="lokasi" type="text" maxlength="100" required
+                       value="{{ old('lokasi', 'Ruang Penyimpanan Obat A') }}"
+                       class="w-full px-4 py-2.5 border rounded-xl focus:ring-2 focus:ring-[#0d2e26] outline-none">
+            </div>
+            <button type="submit" class="px-5 py-2.5 bg-[#0d2e26] text-white rounded-xl text-sm font-semibold hover:bg-[#133d33] transition">
+                Daftarkan Perangkat
+            </button>
+        </form>
     </div>
 @else
     @php
@@ -97,13 +126,37 @@
         @endif
         <input type="date" name="tanggal" value="{{ $tanggal->toDateString() }}" max="{{ now()->toDateString() }}"
                onchange="this.form.submit()" class="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white">
-        <span class="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full text-xs font-semibold">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> {{ $jumlahSensor }} sensor terhubung
+        <span class="text-xs text-gray-400" title="Pakai angka ini sebagai ID_PERANGKAT pada program ESP32">ID perangkat {{ $perangkat->id_perangkat }}</span>
+
+        @php
+            $intervalKirim = 30; // detik; samakan dengan INTERVAL_MS pada program ESP32
+            $detikLalu = $terkini ? max(0, now()->getTimestamp() - \Carbon\Carbon::parse($terkini->waktu_catat)->getTimestamp()) : null;
+            $segar = $detikLalu !== null && $detikLalu <= $intervalKirim * 3;
+            $umurTeks = function (int $d): string {
+                if ($d < 60) return $d . ' detik lalu';
+                if ($d < 3600) return intdiv($d, 60) . ' menit lalu';
+                if ($d < 86400) return intdiv($d, 3600) . ' jam lalu';
+                return intdiv($d, 86400) . ' hari lalu';
+            };
+        @endphp
+        <span id="statusSensor" data-detik="{{ $detikLalu }}" data-batas="{{ $intervalKirim * 3 }}"
+              title="{{ $terkini ? 'Data terakhir: ' . \Carbon\Carbon::parse($terkini->waktu_catat)->format('d/m/Y H:i:s') : '' }}"
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold {{ $detikLalu === null ? 'bg-gray-100 text-gray-600' : ($segar ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700') }}">
+            <span id="titikSensor" class="w-2 h-2 rounded-full {{ $detikLalu === null ? 'bg-gray-400' : ($segar ? 'bg-emerald-500' : 'bg-red-500') }}"></span>
+            <span id="teksSensor">
+                @if($detikLalu === null) Belum ada data dari sensor
+                @else {{ $segar ? 'Sensor aktif · data terakhir masuk ' : 'Tidak ada data baru · terakhir masuk ' }}{{ $umurTeks($detikLalu) }}
+                @endif
+            </span>
         </span>
-        <span class="ml-auto text-xs text-gray-500">
-            Pembaruan terakhir
-            {{ $terkini ? \Carbon\Carbon::parse($terkini->waktu_catat)->format('d/m/Y H:i:s') : '-' }}
-        </span>
+
+        <div class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span class="text-xs text-gray-500">Sensor mengirim data tiap ±{{ $intervalKirim }} detik</span>
+            <label class="flex items-center gap-1.5 text-xs text-gray-500 cursor-pointer select-none">
+                <input type="checkbox" id="autoRefresh" class="rounded">
+                <span id="autoRefreshInfo">Pembaruan otomatis</span>
+            </label>
+        </div>
     </form>
 
     <!-- Dua kartu: suhu & kelembapan -->
@@ -130,7 +183,7 @@
                         {{ $selisih($k['nilai'], $k['min'], $k['max'], $k['sat']) }}
                     </p>
                 @else
-                    <p class="text-xs mt-1 text-gray-400">Belum ada data. Klik simulasi.</p>
+                    <p class="text-xs mt-1 text-gray-400">Belum ada data dari sensor. Pastikan ESP32 menyala dan pendengar MQTT berjalan.</p>
                 @endif
 
                 <div class="mt-4 flex items-center justify-between px-3 py-2 rounded-lg text-sm {{ $k['ok'] ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700' }}">
@@ -182,11 +235,25 @@
             </div>
         </div>
 
+
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-5">
             <div>
                 <h3 class="font-semibold text-gray-800">Batas & peringatan</h3>
                 <p class="text-xs text-gray-500 mb-3">Rentang aman penyimpanan obat</p>
-
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="font-semibold text-gray-800">Batas & peringatan</h3>
+                    <p class="text-xs text-gray-500">
+                        Rentang aman penyimpanan obat
+                        @if($perangkat->batasan?->updated_at)
+                            · diubah {{ $perangkat->batasan->updated_at->format('d/m/Y H:i') }}
+                        @else
+                            · memakai nilai bawaan
+                        @endif
+                    </p>
+                </div>
+            </div>
                 <div class="space-y-2 text-sm">
                     <div class="flex justify-between"><span class="text-gray-600">Suhu</span><b>{{ $sMin }}–{{ $sMax }}°C</b></div>
                     <div class="flex justify-between"><span class="text-gray-600">Kelembapan</span><b>{{ $hMin }}–{{ $hMax }}%</b></div>
@@ -339,6 +406,112 @@
         </div>
     </div>
 
+    <!-- Modal: atur ambang batas -->
+    <div id="modalBatas" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl max-h-[92vh] overflow-y-auto">
+            <h3 class="text-lg font-bold text-[#0d2e26]">Atur Ambang Batas</h3>
+            <p class="text-xs text-gray-500 mb-4">{{ $perangkat->lokasi }}</p>
+
+            @if($errors->any())
+                <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm">
+                    <ul class="list-disc pl-5 space-y-0.5">
+                        @foreach($errors->all() as $pesan)<li>{{ $pesan }}</li>@endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <form id="formBatas" action="{{ route('monitoring.batas', $perangkat->id_perangkat) }}" method="POST">
+                @csrf
+                @method('PUT')
+
+                <div class="mb-1 flex items-center justify-between">
+                    <span class="text-sm font-semibold text-gray-700">Suhu (°C)</span>
+                    <div class="flex flex-wrap gap-1 justify-end">
+                        <button type="button" data-preset="15,30" class="preset px-2 py-0.5 rounded-full bg-gray-100 text-[11px] text-gray-600 hover:bg-gray-200">Ruang 15–30</button>
+                        <button type="button" data-preset="15,25" class="preset px-2 py-0.5 rounded-full bg-gray-100 text-[11px] text-gray-600 hover:bg-gray-200">Sejuk 15–25</button>
+                        <button type="button" data-preset="2,8" class="preset px-2 py-0.5 rounded-full bg-gray-100 text-[11px] text-gray-600 hover:bg-gray-200">Lemari es 2–8</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div>
+                        <label for="suhu_minimal" class="block text-xs text-gray-500 mb-1">Minimal</label>
+                        <input id="suhu_minimal" name="suhu_minimal" type="number" step="0.1" min="-30" max="60" required
+                               value="{{ old('suhu_minimal', $sMin) }}" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-[#0d2e26] outline-none">
+                    </div>
+                    <div>
+                        <label for="suhu_maksimal" class="block text-xs text-gray-500 mb-1">Maksimal</label>
+                        <input id="suhu_maksimal" name="suhu_maksimal" type="number" step="0.1" min="-30" max="60" required
+                               value="{{ old('suhu_maksimal', $sMax) }}" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-[#0d2e26] outline-none">
+                    </div>
+                </div>
+
+                <div class="mb-1"><span class="text-sm font-semibold text-gray-700">Kelembapan (%)</span></div>
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div>
+                        <label for="lembap_minimal" class="block text-xs text-gray-500 mb-1">Minimal</label>
+                        <input id="lembap_minimal" name="lembap_minimal" type="number" step="0.1" min="0" max="100" required
+                               value="{{ old('lembap_minimal', $hMin) }}" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-[#0d2e26] outline-none">
+                    </div>
+                    <div>
+                        <label for="lembap_maksimal" class="block text-xs text-gray-500 mb-1">Maksimal</label>
+                        <input id="lembap_maksimal" name="lembap_maksimal" type="number" step="0.1" min="0" max="100" required
+                               value="{{ old('lembap_maksimal', $hMax) }}" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-[#0d2e26] outline-none">
+                    </div>
+                </div>
+
+                <p class="text-xs text-gray-500 mb-4">
+                    Batas baru berlaku untuk kartu, grafik, peringatan, riwayat, ekspor, dan Dashboard.
+                    Status pembacaan lama ikut dihitung ulang dengan batas ini.
+                </p>
+
+                <div id="errBatas" class="hidden mb-3 p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm"></div>
+
+                <div class="flex items-center justify-between gap-2">
+                    <button type="button" id="btnBawaan" class="text-xs text-gray-600 underline hover:text-gray-900">Kembalikan ke bawaan</button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="tutupBatas()" class="px-4 py-2 border border-gray-300 rounded-xl text-sm text-gray-700 hover:bg-gray-50">Batal</button>
+                        <button type="submit" class="px-5 py-2 bg-[#0d2e26] text-white rounded-xl text-sm font-semibold hover:bg-[#133d33]">Simpan</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const modalBatas = document.getElementById('modalBatas');
+        function bukaBatas() { modalBatas.classList.remove('hidden'); modalBatas.classList.add('flex'); document.getElementById('suhu_minimal').focus(); }
+        function tutupBatas() { modalBatas.classList.add('hidden'); modalBatas.classList.remove('flex'); }
+        modalBatas.addEventListener('click', (e) => { if (e.target === modalBatas) tutupBatas(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupBatas(); });
+
+        document.querySelectorAll('.preset').forEach((b) => b.addEventListener('click', () => {
+            const [min, max] = b.dataset.preset.split(',');
+            document.getElementById('suhu_minimal').value = min;
+            document.getElementById('suhu_maksimal').value = max;
+        }));
+        document.getElementById('btnBawaan').addEventListener('click', () => {
+            document.getElementById('suhu_minimal').value = 15;
+            document.getElementById('suhu_maksimal').value = 30;
+            document.getElementById('lembap_minimal').value = 40;
+            document.getElementById('lembap_maksimal').value = 60;
+        });
+
+        // Pemeriksaan cepat di browser (server tetap memeriksa ulang)
+        document.getElementById('formBatas').addEventListener('submit', (e) => {
+            const n = (id) => parseFloat(document.getElementById(id).value);
+            let pesan = '';
+            if (!(n('suhu_maksimal') > n('suhu_minimal'))) pesan = 'Suhu maksimal harus lebih besar dari suhu minimal.';
+            else if (!(n('lembap_maksimal') > n('lembap_minimal'))) pesan = 'Kelembapan maksimal harus lebih besar dari kelembapan minimal.';
+            const el = document.getElementById('errBatas');
+            el.textContent = pesan; el.classList.toggle('hidden', !pesan);
+            if (pesan) e.preventDefault();
+        });
+
+        @if($errors->any())
+            bukaBatas(); // ada galat validasi dari server: buka lagi modalnya
+        @endif
+    </script>
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         const D = @json($grafik);
@@ -389,4 +562,77 @@
     </script>
 @endif
 </div>
+
+<script>
+    // Keterangan umur data sensor: bertambah tiap detik, berubah merah jika sensor berhenti mengirim
+    (function () {
+        const el = document.getElementById('statusSensor');
+        const teks = document.getElementById('teksSensor');
+        const titik = document.getElementById('titikSensor');
+        if (!el) return;
+        const awal = parseInt(el.dataset.detik, 10);
+        if (isNaN(awal)) return; // belum ada data sama sekali
+        const batas = parseInt(el.dataset.batas, 10);
+        const mulai = Date.now();
+
+        function umur(d) {
+            if (d < 60) return d + ' detik lalu';
+            if (d < 3600) return Math.floor(d / 60) + ' menit lalu';
+            if (d < 86400) return Math.floor(d / 3600) + ' jam lalu';
+            return Math.floor(d / 86400) + ' hari lalu';
+        }
+        function gambar() {
+            const d = awal + Math.floor((Date.now() - mulai) / 1000);
+            const segar = d <= batas;
+            teks.textContent = (segar ? 'Sensor aktif · data terakhir masuk ' : 'Tidak ada data baru · terakhir masuk ') + umur(d);
+            el.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold ' + (segar ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700');
+            titik.className = 'w-2 h-2 rounded-full ' + (segar ? 'bg-emerald-500' : 'bg-red-500');
+        }
+        gambar();
+        setInterval(gambar, 1000);
+    })();
+</script>
+<script>
+    // Pembaruan otomatis: memuat ulang halaman tiap JEDA detik
+    (function () {
+        const JEDA = 30; // detik
+        const KUNCI = 'autoRefresh:' + location.pathname;
+        const cb = document.getElementById('autoRefresh');
+        const info = document.getElementById('autoRefreshInfo');
+        if (!cb || !info) return;
+
+        let aktif = true;
+        try { aktif = localStorage.getItem(KUNCI) !== 'off'; } catch (e) {}
+        cb.checked = aktif;
+        const dimuat = Date.now();
+
+        cb.addEventListener('change', () => {
+            try { localStorage.setItem(KUNCI, cb.checked ? 'on' : 'off'); } catch (e) {}
+            tampil();
+        });
+
+        // Tunda pembaruan saat jendela pengaturan terbuka atau pengguna sedang mengisi kolom
+        function sibuk() {
+            const modal = document.getElementById('modalBatas');
+            if (modal && !modal.classList.contains('hidden')) return true;
+            const a = document.activeElement;
+            if (!a || a === cb) return false;
+            return a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && a.type !== 'checkbox');
+        }
+
+        function tampil() {
+            const sisa = Math.max(0, JEDA - Math.floor((Date.now() - dimuat) / 1000));
+            if (!cb.checked) info.textContent = 'Pembaruan otomatis mati';
+            else if (sisa === 0 && sibuk()) info.textContent = 'Pembaruan ditunda (sedang diisi)';
+            else info.textContent = 'Pembaruan otomatis dalam ' + sisa + ' dtk';
+        }
+
+        setInterval(() => {
+            tampil();
+            const lewat = (Date.now() - dimuat) / 1000 >= JEDA;
+            if (cb.checked && lewat && !document.hidden && !sibuk()) location.reload();
+        }, 1000);
+        tampil();
+    })();
+</script>
 @endsection

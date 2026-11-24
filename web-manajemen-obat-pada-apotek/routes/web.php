@@ -45,11 +45,13 @@ Route::middleware('auth')->group(function () {
 
     // Monitoring Suhu
     Route::get('/monitoring', [TemperatureMonitoringController::class, 'index'])->name('monitoring.index');
-    Route::post('/monitoring/simulate', [TemperatureMonitoringController::class, 'simulateSensor'])->name('monitoring.simulate');
+    Route::post('/monitoring/perangkat', [TemperatureMonitoringController::class, 'buatPerangkat'])->name('monitoring.perangkat');
     Route::get('/monitoring/export', [TemperatureMonitoringController::class, 'export'])->name('monitoring.export');
     Route::put('/monitoring/batas', [TemperatureMonitoringController::class, 'updateBatas'])->name('monitoring.batas.update');
 
     // Data Master
+    Route::put('/monitoring/batas/{perangkat}', [TemperatureMonitoringController::class, 'updateBatas'])
+        ->whereNumber('perangkat')->name('monitoring.batas');
     Route::get('/data-master', [DataMasterController::class, 'index'])->name('master.index');
     Route::post('/data-master/sinkron', [DataMasterController::class, 'sinkron'])->name('master.sinkron');
     Route::post('/data-master/{tipe}', [DataMasterController::class, 'store'])

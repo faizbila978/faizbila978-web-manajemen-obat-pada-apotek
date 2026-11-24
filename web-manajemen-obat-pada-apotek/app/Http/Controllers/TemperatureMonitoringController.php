@@ -162,27 +162,56 @@ class TemperatureMonitoringController extends Controller
         }, $nama, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+
     // Simulasi data sensor
     public function simulateSensor(Request $request)
+    // Mengubah ambang batas suhu & kelembapan sebuah perangkat (dibaca juga oleh Dashboard dan ekspor)
+    public function updateBatas(Request $request, int $perangkat)
+
     {
-        $perangkats = Perangkat::all();
+        $p = Perangkat::findOrFail($perangkat);
 
-        if ($perangkats->isEmpty()) {
-            $perangkat = Perangkat::create([
-                'nama_perangkat' => 'Sensor ESP32 - Gudang Utama',
-                'lokasi' => 'Ruang Penyimpanan Obat A',
-                'status' => 'Aktif',
-            ]);
+        $data = $request->validate([
+            'suhu_minimal'    => ['required', 'numeric', 'between:-30,60'],
+            'suhu_maksimal'   => ['required', 'numeric', 'between:-30,60', 'gt:suhu_minimal'],
+            'lembap_minimal'  => ['required', 'numeric', 'between:0,100'],
+            'lembap_maksimal' => ['required', 'numeric', 'between:0,100', 'gt:lembap_minimal'],
+        ], [
+            'required'             => ':attribute wajib diisi.',
+            'numeric'              => ':attribute harus berupa angka.',
+            'between'              => ':attribute harus di antara :min dan :max.',
+            'suhu_maksimal.gt'     => 'Suhu maksimal harus lebih besar dari suhu minimal.',
+            'lembap_maksimal.gt'   => 'Kelembapan maksimal harus lebih besar dari kelembapan minimal.',
+        ], [
+            'suhu_minimal'    => 'Suhu minimal',
+            'suhu_maksimal'   => 'Suhu maksimal',
+            'lembap_minimal'  => 'Kelembapan minimal',
+            'lembap_maksimal' => 'Kelembapan maksimal',
+        ]);
 
-            PengaturanBatasan::create([
-                'id_perangkat' => $perangkat->id_perangkat,
-                'suhu_minimal' => 15.0,
-                'suhu_maksimal' => 30.0,
-                'lembap_minimal' => 40.0,
-                'lembap_maksimal' => 60.0,
-            ]);
+        PengaturanBatasan::updateOrCreate(
+            ['id_perangkat' => $p->id_perangkat],
+            [
+                'suhu_minimal'    => (float) $data['suhu_minimal'],
+                'suhu_maksimal'   => (float) $data['suhu_maksimal'],
+                'lembap_minimal'  => (float) $data['lembap_minimal'],
+                'lembap_maksimal' => (float) $data['lembap_maksimal'],
+            ]
+        );
 
-            $perangkats = [$perangkat];
+        return back()->with('success', sprintf(
+            'Ambang batas %s diperbarui: suhu %s–%s°C, kelembapan %s–%s%%.',
+            $p->lokasi,
+            (float) $data['suhu_minimal'], (float) $data['suhu_maksimal'],
+            (float) $data['lembap_minimal'], (float) $data['lembap_maksimal']
+        ));
+    }
+
+    // Mendaftarkan perangkat sensor pertama (tanpa data contoh)
+    public function buatPerangkat(Request $request)
+    {
+        if (Perangkat::exists()) {
+            return redirect()->route('monitoring.index')->with('error', 'Perangkat sudah terdaftar.');
         }
 
         foreach ($perangkats as $p) {
@@ -193,7 +222,30 @@ class TemperatureMonitoringController extends Controller
                 'waktu_catat' => Carbon::now(),
             ]);
         }
+        $data = $request->validate([
+            'nama_perangkat' => ['required', 'string', 'max:100'],
+            'lokasi'         => ['required', 'string', 'max:100'],
+        ], [
+            'nama_perangkat.required' => 'Nama perangkat wajib diisi.',
+            'lokasi.required'         => 'Lokasi wajib diisi.',
+        ]);
+        $p = Perangkat::create([
+            'nama_perangkat' => trim($data['nama_perangkat']),
+            'lokasi'         => trim($data['lokasi']),
+            'status'         => 'Aktif',
+        ]);
 
-        return redirect()->route('monitoring.index')->with('success', 'Simulasi data sensor IoT berhasil diperbarui!');
+        PengaturanBatasan::create([
+            'id_perangkat'    => $p->id_perangkat,
+            'suhu_minimal'    => 15.0,
+            'suhu_maksimal'   => 30.0,
+            'lembap_minimal'  => 40.0,
+            'lembap_maksimal' => 60.0,
+        ]);
+
+        return redirect()->route('monitoring.index')->with('success',
+            "Perangkat terdaftar dengan ID {$p->id_perangkat}. Pakai angka ini sebagai ID_PERANGKAT pada program ESP32 "
+            . "(topik MQTT: .../sensor/{$p->id_perangkat}/data)."
+        );
     }
 }
