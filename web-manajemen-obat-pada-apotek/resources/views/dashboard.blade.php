@@ -192,7 +192,7 @@
                 <div class="relative h-44"><canvas id="grafikSensor"></canvas></div>
             @else
                 <div class="py-16 text-center text-sm text-gray-400">
-                    Belum ada data sensor. Pastikan ESP32 menyala dan pendengar MQTT (php artisan mqtt:listen) berjalan.
+                    Belum ada data sensor. Buka halaman Monitoring untuk menjalankan simulasi.
                 </div>
             @endif
         </section>
