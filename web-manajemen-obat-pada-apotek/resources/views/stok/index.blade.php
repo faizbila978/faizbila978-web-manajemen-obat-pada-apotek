@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="p-6 bg-gray-50 min-h-screen">
+<div class="p-4 lg:p-6 xl:p-8 bg-gray-50 min-h-screen">
     <!-- Header & Tombol Aksi -->
     <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
         <h1 class="text-2xl font-bold text-[#0d2e26]">Manajemen Stok & Mutasi Obat</h1>
@@ -39,8 +39,8 @@
     @endif
 
     <!-- Tabel Daftar Obat & Batch -->
-    <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100">
-        <table class="w-full text-left border-collapse">
+    <div class="bg-white rounded-2xl shadow-sm overflow-x-auto border border-gray-100">
+        <table class="w-full min-w-[1000px] text-left border-collapse">
             <thead>
                 <tr class="bg-gray-100 text-gray-700 text-xs uppercase tracking-wider">
                     <th class="p-4 font-bold text-gray-800">ID Obat</th>

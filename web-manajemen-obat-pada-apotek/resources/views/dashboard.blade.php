@@ -11,57 +11,87 @@
     ];
 @endphp
 
-<div class="p-6 bg-gray-50 min-h-screen">
+<div class="p-4 lg:p-6 xl:p-8 bg-gray-50 min-h-screen">
 
     <!-- Banner -->
-    <div class="rounded-2xl bg-gradient-to-r from-[#0d2e26] to-[#0F766E] px-6 pt-6 pb-24 flex flex-wrap items-start justify-between gap-4">
+    <div class="relative overflow-hidden rounded-2xl bg-[#FFD95E] px-6 pt-6 pb-10 flex flex-wrap items-start justify-between gap-4">
+        <!-- Ilustrasi banner -->
+        <svg viewBox="0 0 300 150" class="hidden xl:block absolute right-56 top-2 h-36 w-auto pointer-events-none" aria-hidden="true">
+            <g fill="#fff" stroke="#17352E" stroke-width="2.4" stroke-linejoin="round">
+                <path d="M20 52a11 11 0 0 1 2-21 14 14 0 0 1 26-2 12 12 0 0 1 13 23z"/>
+                <path d="M236 40a9 9 0 0 1 1-17 12 12 0 0 1 22-2 10 10 0 0 1 11 19z"/>
+            </g>
+            <!-- salib medis -->
+            <circle cx="70" cy="95" r="30" fill="#1E8A5A" stroke="#17352E" stroke-width="3"/>
+            <path d="M70 80v30M55 95h30" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+            <!-- botol -->
+            <rect x="124" y="64" width="46" height="62" rx="9" fill="#A9D9FF" stroke="#17352E" stroke-width="3"/>
+            <rect x="128" y="48" width="38" height="20" rx="5" fill="#FF8E7B" stroke="#17352E" stroke-width="3"/>
+            <rect x="131" y="80" width="32" height="30" rx="5" fill="#fff" stroke="#17352E" stroke-width="2.4"/>
+            <path d="M147 85v20M137 95h20" stroke="#1E8A5A" stroke-width="4.5" stroke-linecap="round"/>
+            <!-- kapsul -->
+            <g transform="rotate(-25 215 100)">
+                <rect x="190" y="90" width="50" height="22" rx="11" fill="#fff" stroke="#17352E" stroke-width="3"/>
+                <path d="M201 90h12v22h-12a11 11 0 0 1 0-22z" fill="#FF8E7B" stroke="#17352E" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M213 90v22" stroke="#17352E" stroke-width="2.6"/>
+            </g>
+            <g transform="rotate(20 255 122)">
+                <rect x="236" y="114" width="40" height="18" rx="9" fill="#DCCBFF" stroke="#17352E" stroke-width="3"/>
+                <path d="M256 114v18" stroke="#17352E" stroke-width="2.4"/>
+            </g>
+            <!-- bintang & hiasan -->
+            <path d="M104 22l3.4 8 8 3.4-8 3.4-3.4 8-3.4-8-8-3.4 8-3.4z" fill="#fff" stroke="#17352E" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M190 24v12M184 30h12" stroke="#17352E" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="22" cy="120" r="4" fill="#FF8E7B" stroke="#17352E" stroke-width="2.2"/>
+            <circle cx="290" cy="80" r="3.5" fill="#fff" stroke="#17352E" stroke-width="2"/>
+        </svg>
         <div>
-            <h1 class="text-2xl font-bold text-white">Dashboard</h1>
-            <p class="text-sm text-emerald-100 mt-1">Ringkasan apotek · {{ $tanggal }}</p>
-            <label class="mt-2 inline-flex items-center gap-1.5 text-xs text-emerald-100 cursor-pointer select-none">
+            <h1 class="text-3xl font-bold text-[#17352E]">Dashboard</h1>
+            <p class="text-sm font-bold text-[#17352E]/80 mt-2">Ringkasan apotek · {{ $tanggal }}</p>
+            <label class="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#17352E] cursor-pointer select-none">
                 <input type="checkbox" id="autoRefresh" class="rounded">
                 <span id="autoRefreshInfo">Pembaruan otomatis</span>
             </label>
         </div>
         <a href="{{ route('penjualan.index') }}"
-           class="bg-white text-[#0d2e26] px-4 py-2.5 rounded-xl text-sm font-semibold shadow hover:bg-emerald-50 transition whitespace-nowrap">
+           class="relative bg-white text-[#17352E] px-4 py-2.5 rounded-xl text-sm hover:bg-[#FFFBEA] transition whitespace-nowrap">
             + Penjualan Baru
         </a>
     </div>
 
-    <!-- 4 kartu ringkas (menempel di tepi bawah banner) -->
-    <div class="-mt-16 px-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <a href="{{ route('stok.index') }}" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 hover:shadow-md transition">
+    <!-- 4 kartu ringkas (di bawah banner, tidak lagi menumpuk) -->
+    <div class="mt-7 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <a href="{{ route('stok.index') }}" class="bg-[#D4F1E2] rounded-2xl p-5 transition">
             <div class="flex items-start justify-between">
                 <span class="text-sm text-gray-600">Total Obat</span>
-                <span class="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center">💊</span>
+                <span class="w-9 h-9 rounded-lg bg-white flex items-center justify-center">💊</span>
             </div>
             <div class="text-3xl font-bold text-gray-900 mt-3">{{ number_format($ringkas['totalObat'], 0, ',', '.') }}</div>
             <p class="text-xs text-gray-500 mt-1">{{ $ringkas['kategori'] }} kategori</p>
         </a>
 
-        <a href="{{ route('stok.index') }}" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 hover:shadow-md transition">
+        <a href="{{ route('stok.index') }}" class="bg-[#FFE3CC] rounded-2xl p-5 transition">
             <div class="flex items-start justify-between">
                 <span class="text-sm text-gray-600">Stok Menipis</span>
-                <span class="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center">📉</span>
+                <span class="w-9 h-9 rounded-lg bg-white flex items-center justify-center">📉</span>
             </div>
             <div class="text-3xl font-bold {{ $ringkas['menipis'] > 0 ? 'text-orange-600' : 'text-gray-900' }} mt-3">{{ number_format($ringkas['menipis'], 0, ',', '.') }}</div>
             <p class="text-xs text-gray-500 mt-1">{{ number_format($ringkas['habis'], 0, ',', '.') }} habis · batas ≤ {{ $stokMenipis }}</p>
         </a>
 
-        <a href="{{ route('stok.index') }}" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 hover:shadow-md transition">
+        <a href="{{ route('stok.index') }}" class="bg-[#FFF1B8] rounded-2xl p-5 transition">
             <div class="flex items-start justify-between">
                 <span class="text-sm text-gray-600">Hampir Kedaluwarsa</span>
-                <span class="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center">⏳</span>
+                <span class="w-9 h-9 rounded-lg bg-white flex items-center justify-center">⏳</span>
             </div>
             <div class="text-3xl font-bold {{ $ringkas['hampirExp'] > 0 ? 'text-amber-600' : 'text-gray-900' }} mt-3">{{ number_format($ringkas['hampirExp'], 0, ',', '.') }}</div>
             <p class="text-xs mt-1 {{ $ringkas['sudahExp'] > 0 ? 'text-red-600 font-medium' : 'text-gray-500' }}">{{ number_format($ringkas['sudahExp'], 0, ',', '.') }} sudah kedaluwarsa</p>
         </a>
 
-        <a href="{{ route('penjualan.index') }}" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 hover:shadow-md transition">
+        <a href="{{ route('penjualan.index') }}" class="bg-[#D3E9FF] rounded-2xl p-5 transition">
             <div class="flex items-start justify-between">
                 <span class="text-sm text-gray-600">Penjualan Hari Ini</span>
-                <span class="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center">💰</span>
+                <span class="w-9 h-9 rounded-lg bg-white flex items-center justify-center">💰</span>
             </div>
             <div class="text-3xl font-bold text-gray-900 mt-3">{{ $rp($ringkas['penjualan']) }}</div>
             <p class="text-xs text-gray-500 mt-1">{{ $ringkas['transaksi'] }} transaksi</p>
@@ -135,7 +165,7 @@
     </section>
 
     <!-- Dua panel bawah -->
-    <div class="mt-6 grid grid-cols-1 xl:grid-cols-2 gap-6">
+    <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         <!-- Penjualan 7 hari + skrining hari ini -->
         <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
@@ -202,7 +232,10 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
     (function () {
-        if (typeof Chart === 'undefined') return; // CDN tidak terjangkau: halaman tetap tampil tanpa grafik
+        if (typeof Chart === 'undefined') return;
+        Chart.defaults.font.family = "'Nunito', sans-serif";
+        Chart.defaults.font.weight = '700';
+        Chart.defaults.color = '#17352E'; // CDN tidak terjangkau: halaman tetap tampil tanpa grafik
 
         const singkat = (v) => v >= 1e6 ? (v / 1e6) + ' jt' : (v >= 1e3 ? (v / 1e3) + ' rb' : v);
 
@@ -212,7 +245,7 @@
         if (elP) {
             new Chart(elP, {
                 type: 'bar',
-                data: { labels: P.labels, datasets: [{ label: 'Penjualan', data: P.nilai, backgroundColor: '#0F766E', borderRadius: 6, maxBarThickness: 36 }] },
+                data: { labels: P.labels, datasets: [{ label: 'Penjualan', data: P.nilai, backgroundColor: '#FFD95E', borderColor: '#17352E', borderWidth: 2, borderRadius: 8, maxBarThickness: 40 }] },
                 options: {
                     responsive: true, maintainAspectRatio: false,
                     plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => 'Rp ' + Math.round(c.parsed.y).toLocaleString('id-ID') } } },
@@ -228,8 +261,8 @@
             new Chart(elS, {
                 type: 'line',
                 data: { labels: S.labels, datasets: [
-                    { label: 'Suhu (°C)', data: S.suhu, borderColor: '#0F766E', backgroundColor: '#0F766E22', tension: 0.3, pointRadius: S.labels.length > 40 ? 0 : 2, yAxisID: 'y' },
-                    { label: 'Kelembapan (%)', data: S.lembap, borderColor: '#2563EB', tension: 0.3, pointRadius: S.labels.length > 40 ? 0 : 2, yAxisID: 'y1' },
+                    { label: 'Suhu (°C)', data: S.suhu, borderColor: '#1E8A5A', borderWidth: 3, backgroundColor: '#1E8A5A22', tension: 0.3, pointRadius: S.labels.length > 40 ? 0 : 2, yAxisID: 'y' },
+                    { label: 'Kelembapan (%)', data: S.lembap, borderColor: '#2F7FC1', borderWidth: 3, tension: 0.3, pointRadius: S.labels.length > 40 ? 0 : 2, yAxisID: 'y1' },
                 ]},
                 options: {
                     responsive: true, maintainAspectRatio: false,

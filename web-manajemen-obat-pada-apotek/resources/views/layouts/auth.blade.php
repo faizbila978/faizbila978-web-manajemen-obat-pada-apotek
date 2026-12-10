@@ -6,6 +6,7 @@
     <title>Autentikasi - Apotek Farmasi 57</title>
     <!-- Tailwind CSS Play CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    @include('layouts.illustrative-style')
 </head>
 <body class="bg-gray-50 font-sans antialiased">
     @yield('content')

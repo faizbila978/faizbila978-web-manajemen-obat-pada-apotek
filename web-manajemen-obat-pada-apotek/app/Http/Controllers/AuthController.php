@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Socialite\Facades\Socialite;
 
 class AuthController extends Controller
 {
@@ -35,6 +36,35 @@ class AuthController extends Controller
         ])->onlyInput('email');
     }
 
+    // Arahkan user ke halaman login Google
+    public function redirectToGoogle() {
+        return Socialite::driver('google')->redirect();
+    }
+
+    // Terima balasan dari Google
+    public function handleGoogleCallback(Request $request) {
+        try {
+            $googleUser = Socialite::driver('google')->user();
+        } catch (\Exception $e) {
+            return redirect()->route('login')
+                ->withErrors(['email' => 'Login dengan Google gagal. Silakan coba lagi.']);
+        }
+
+        // Cari berdasarkan email, jika belum ada buat baru
+        $user = User::updateOrCreate(
+            ['email' => $googleUser->getEmail()],
+            [
+                'name'      => $googleUser->getName(),
+                'google_id' => $googleUser->getId(),
+            ]
+        );
+
+        Auth::login($user, true);
+        $request->session()->regenerate();
+
+        return redirect()->intended('/dashboard')->with('success', 'Berhasil masuk dengan Google!');
+    }
+
     // Tampilkan halaman Daftar Akun
     public function showRegister() {
         return view('auth.register');
@@ -46,7 +76,7 @@ class AuthController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|confirmed',
+            'password' => 'required|string|min:6|confirmed',
         ], [
             'name.required' => 'Nama pengelola wajib diisi.',
             'email.required' => 'Email wajib diisi.',

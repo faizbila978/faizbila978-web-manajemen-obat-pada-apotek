@@ -27,17 +27,17 @@
 }
 </style>
 
-<div class="p-6 bg-gray-50 min-h-screen space-y-5">
+<div class="p-4 lg:p-6 xl:p-8 bg-gray-50 min-h-screen space-y-5">
 
     <div>
         <h1 class="text-2xl font-bold text-[#0d2e26]">Penjualan</h1>
         <p class="text-sm text-gray-500 mt-1">Skrining alergi, daftar penjualan, dan pembayaran.</p>
     </div>
 
-    <div class="grid grid-cols-1 xl:grid-cols-5 gap-5 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
 
         <!-- INPUT & HASIL SKRINING -->
-        <div class="xl:col-span-3 space-y-5">
+        <div class="lg:col-span-3 space-y-5">
             <section class="bg-white rounded-2xl border shadow-sm p-5">
                 <h2 class="font-semibold text-[#0d2e26] mb-4">Input Data Skrining</h2>
 
@@ -78,7 +78,7 @@
         </div>
 
         <!-- DAFTAR PENJUALAN & TOMBOL MODAL RIWAYAT TRANSAKSI -->
-        <aside class="xl:col-span-2 xl:sticky xl:top-4">
+        <aside class="lg:col-span-2 lg:sticky lg:top-4">
             <section class="bg-white rounded-2xl border shadow-sm p-5">
 
                 <div class="flex gap-2 border-b mb-4 pb-3">

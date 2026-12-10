@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="p-6 bg-gray-50 min-h-screen">
+<div class="p-4 lg:p-6 xl:p-8 bg-gray-50 min-h-screen">
 
     <div class="flex justify-between items-center mb-6">
         <div>
