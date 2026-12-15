@@ -186,7 +186,7 @@ class TemperatureMonitoringController extends Controller
     private function kirimBatasKeAlat(int $idPerangkat, array $d): bool
     {
         $c = config('mqtt');
-        if (empty($c['prefix']) || empty($c['secret'])) {
+        if (empty($c['host']) || empty($c['username']) || empty($c['prefix']) || empty($c['secret'])) {
             return false;
         }
 
@@ -206,10 +206,16 @@ class TemperatureMonitoringController extends Controller
         try {
             $id   = 'lv-' . substr(sha1($c['prefix'] . 'batas'), 0, 12);
             $mqtt = new MqttClient($c['host'], $c['port'], $id, MqttClient::MQTT_3_1_1);
-            $mqtt->connect(
-                (new ConnectionSettings)->setUseTls((bool) $c['tls'])->setConnectTimeout(5),
-                true
-            );
+            $pengaturan = (new ConnectionSettings)
+                ->setUseTls((bool) $c['tls'])
+                ->setTlsVerifyPeer(true)
+                ->setUsername($c['username'])
+                ->setPassword($c['password'])
+                ->setConnectTimeout(5);
+            if (!empty($c['ca_file'])) {
+                $pengaturan = $pengaturan->setTlsCertificateAuthorityFile($c['ca_file']);
+            }
+            $mqtt->connect($pengaturan, true);
             $mqtt->publish("{$c['prefix']}/batas/{$idPerangkat}", $muatan, 1, true);
             $mqtt->disconnect();
             return true;

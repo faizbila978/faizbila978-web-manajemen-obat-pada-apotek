@@ -23,8 +23,12 @@ class MqttListen extends Command
     {
         $c = config('mqtt');
 
+        if (empty($c['host']) || empty($c['username']) || empty($c['password'])) {
+            $this->error('MQTT_HOST, MQTT_USERNAME, dan MQTT_PASSWORD belum diisi di .env (broker private EMQX Cloud).');
+            return self::FAILURE;
+        }
         if (empty($c['prefix'])) {
-            $this->error('MQTT_PREFIX belum diisi di .env (contoh: apotek57-9f3a1c). Pakai awalan unik karena broker ini publik.');
+            $this->error('MQTT_PREFIX belum diisi di .env (contoh: apotek57).');
             return self::FAILURE;
         }
         if (empty($c['secret'])) {
@@ -59,17 +63,27 @@ class MqttListen extends Command
 
     private function klien(array $c, string $peran): MqttClient
     {
-        // ID klien harus unik di broker publik; dibuat dari awalan topik
+        // ID klien harus unik per koneksi; dibuat dari awalan topik
         $id = 'lv-' . substr(sha1($c['prefix'] . $peran), 0, 12);
         return new MqttClient($c['host'], $c['port'], $id, MqttClient::MQTT_3_1_1);
     }
 
     private function pengaturan(array $c): ConnectionSettings
     {
-        return (new ConnectionSettings)
+        $s = (new ConnectionSettings)
             ->setUseTls((bool) $c['tls'])
+            ->setTlsVerifyPeer(true)
+            ->setUsername($c['username'])
+            ->setPassword($c['password'])
             ->setConnectTimeout(10)
             ->setKeepAliveInterval(60);
+
+        // Sertifikat CA dari EMQX Cloud (Deployment Overview > CA Certificate)
+        if (!empty($c['ca_file'])) {
+            $s = $s->setTlsCertificateAuthorityFile($c['ca_file']);
+        }
+
+        return $s;
     }
 
     private function terima(string $topik, string $pesan, array $c): void
