@@ -5,7 +5,7 @@ COPY . .
 RUN if [ -f package.json ]; then (npm ci || npm install) && npm run build --if-present; fi
 
 # ---------- Tahap 2: aplikasi Laravel ----------
-FROM php:8.3-cli
+FROM php:8.4-cli
 COPY --from=ghcr.io/mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip \
     && rm -rf /var/lib/apt/lists/* \
