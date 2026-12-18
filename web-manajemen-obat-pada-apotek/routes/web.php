@@ -8,6 +8,11 @@ use App\Http\Controllers\TemperatureMonitoringController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DataMasterController;
 use App\Http\Controllers\PenjualanController;
+use App\Http\Controllers\SensorController;
+
+// Data dari ESP32 (tanpa login, sesi, dan CSRF)
+Route::post('/api/sensor/{id}', [SensorController::class, 'simpan'])
+    ->whereNumber('id')->withoutMiddleware('web');
 
 // Auth (hanya untuk tamu / belum login)
 Route::middleware('guest')->group(function () {

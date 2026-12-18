@@ -96,7 +96,7 @@
         @php
             $intervalKirim = 30; // detik; samakan dengan INTERVAL_MS pada program ESP32
             $detikLalu = $terkini ? max(0, now()->getTimestamp() - \Carbon\Carbon::parse($terkini->waktu_catat)->getTimestamp()) : null;
-            $segar = $detikLalu !== null && $detikLalu <= $intervalKirim * 3;
+            $segar = $detikLalu !== null && $detikLalu <= $intervalKirim * 1.5; // 45 dtk: merah jika 1 kali kirim terlewat
             $umurTeks = function (int $d): string {
                 if ($d < 60) return $d . ' detik lalu';
                 if ($d < 3600) return intdiv($d, 60) . ' menit lalu';
@@ -104,7 +104,7 @@
                 return intdiv($d, 86400) . ' hari lalu';
             };
         @endphp
-        <span id="statusSensor" data-detik="{{ $detikLalu }}" data-batas="{{ $intervalKirim * 3 }}"
+        <span id="statusSensor" data-detik="{{ $detikLalu }}" data-batas="{{ $intervalKirim * 1.5 }}"
               title="{{ $terkini ? 'Data terakhir: ' . \Carbon\Carbon::parse($terkini->waktu_catat)->format('d/m/Y H:i:s') : '' }}"
               class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold {{ $detikLalu === null ? 'bg-gray-100 text-gray-600' : ($segar ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700') }}">
             <span id="titikSensor" class="w-2 h-2 rounded-full {{ $detikLalu === null ? 'bg-gray-400' : ($segar ? 'bg-emerald-500' : 'bg-red-500') }}"></span>
@@ -498,7 +498,7 @@
 <script>
     // Pembaruan otomatis: memuat ulang halaman tiap JEDA detik
     (function () {
-        const JEDA = 30; // detik
+        const JEDA = 30; // detik (lebih pendek dari interval kirim ESP32 agar web cepat mengikuti)
         const KUNCI = 'autoRefresh:' + location.pathname;
         const cb = document.getElementById('autoRefresh');
         const info = document.getElementById('autoRefreshInfo');
@@ -523,9 +523,32 @@
             return a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && a.type !== 'checkbox');
         }
 
+        // Sensor dianggap mati jika data terakhir lebih tua dari batas pada lencana status
+        function sensorMati() {
+            const st = document.getElementById('statusSensor');
+            if (!st) return false;
+            const awal = parseInt(st.dataset.detik, 10);
+            if (isNaN(awal)) return true;                       // belum pernah ada data
+            return awal + Math.floor((Date.now() - dimuat) / 1000) > parseFloat(st.dataset.batas);
+        }
+
+        // Saat dijeda, cek diam-diam (tanpa memuat ulang) apakah sensor sudah mengirim lagi
+        let terakhirCek = Date.now();
+        function cekSensorKembali() {
+            terakhirCek = Date.now();
+            fetch(location.href, { credentials: 'same-origin', cache: 'no-store' })
+                .then(r => r.text())
+                .then(t => {
+                    const m = t.match(/id="statusSensor"[^>]*data-detik="(\d+)"[^>]*data-batas="([\d.]+)"/);
+                    if (m && parseInt(m[1], 10) <= parseFloat(m[2])) location.reload();
+                })
+                .catch(() => {});
+        }
+
         function tampil() {
             const sisa = Math.max(0, JEDA - Math.floor((Date.now() - dimuat) / 1000));
             if (!cb.checked) info.textContent = 'Pembaruan otomatis mati';
+            else if (sensorMati()) info.textContent = 'Pembaruan dijeda · sensor tidak mengirim data';
             else if (sisa === 0 && sibuk()) info.textContent = 'Pembaruan ditunda (sedang diisi)';
             else info.textContent = 'Pembaruan otomatis dalam ' + sisa + ' dtk';
         }
@@ -533,7 +556,13 @@
         setInterval(() => {
             tampil();
             const lewat = (Date.now() - dimuat) / 1000 >= JEDA;
-            if (cb.checked && lewat && !document.hidden && !sibuk()) location.reload();
+            if (cb.checked && !document.hidden && !sibuk()) {
+                if (sensorMati()) {
+                    if (Date.now() - terakhirCek >= JEDA * 1000) cekSensorKembali();
+                } else if (lewat) {
+                    location.reload();
+                }
+            }
         }, 1000);
         tampil();
     })();

@@ -7,8 +7,6 @@ use App\Models\PengaturanBatasan;
 use App\Models\Perangkat;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use PhpMqtt\Client\ConnectionSettings;
-use PhpMqtt\Client\MqttClient;
 
 class TemperatureMonitoringController extends Controller
 {
@@ -166,63 +164,12 @@ class TemperatureMonitoringController extends Controller
             ]
         );
 
-        // Teruskan ke ESP32 lewat MQTT agar buzzer ikut memakai batas baru
-        $terkirim = $this->kirimBatasKeAlat($p->id_perangkat, $data);
-
         return back()->with('success', sprintf(
             'Ambang batas %s diperbarui: suhu %s–%s°C, kelembapan %s–%s%%.',
             $p->lokasi,
             (float) $data['suhu_minimal'], (float) $data['suhu_maksimal'],
             (float) $data['lembap_minimal'], (float) $data['lembap_maksimal']
-        ) . ($terkirim
-            ? ' Alat ikut diperbarui.'
-            : ' Namun pengiriman ke alat gagal (cek koneksi MQTT).'));
-    }
-
-    // Kirim ambang batas ke ESP32 lewat MQTT.
-    // Retained: ESP32 yang baru menyala tetap menerima nilai terakhir.
-    // Format: {"smin":"15.0","smax":"30.0","kmin":"40.0","kmax":"60.0","ts":1763600000,"sig":"<hmac-sha256>"}
-    // sig = HMAC-SHA256(secret, "{id}|{smin}|{smax}|{kmin}|{kmax}|{ts}")
-    private function kirimBatasKeAlat(int $idPerangkat, array $d): bool
-    {
-        $c = config('mqtt');
-        if (empty($c['host']) || empty($c['username']) || empty($c['prefix']) || empty($c['secret'])) {
-            return false;
-        }
-
-        $f    = fn ($v) => number_format((float) $v, 1, '.', '');
-        $smin = $f($d['suhu_minimal']);
-        $smax = $f($d['suhu_maksimal']);
-        $kmin = $f($d['lembap_minimal']);
-        $kmax = $f($d['lembap_maksimal']);
-        $ts   = time();
-        $sig  = hash_hmac('sha256', "{$idPerangkat}|{$smin}|{$smax}|{$kmin}|{$kmax}|{$ts}", (string) $c['secret']);
-
-        $muatan = json_encode([
-            'smin' => $smin, 'smax' => $smax, 'kmin' => $kmin, 'kmax' => $kmax,
-            'ts'   => $ts,   'sig'  => $sig,
-        ]);
-
-        try {
-            $id   = 'lv-' . substr(sha1($c['prefix'] . 'batas'), 0, 12);
-            $mqtt = new MqttClient($c['host'], $c['port'], $id, MqttClient::MQTT_3_1_1);
-            $pengaturan = (new ConnectionSettings)
-                ->setUseTls((bool) $c['tls'])
-                ->setTlsVerifyPeer(true)
-                ->setUsername($c['username'])
-                ->setPassword($c['password'])
-                ->setConnectTimeout(5);
-            if (!empty($c['ca_file'])) {
-                $pengaturan = $pengaturan->setTlsCertificateAuthorityFile($c['ca_file']);
-            }
-            $mqtt->connect($pengaturan, true);
-            $mqtt->publish("{$c['prefix']}/batas/{$idPerangkat}", $muatan, 1, true);
-            $mqtt->disconnect();
-            return true;
-        } catch (\Throwable $e) {
-            report($e);
-            return false;
-        }
+        ) . ' Alat ikut diperbarui pada pengiriman data berikutnya.');
     }
 
     // Mendaftarkan perangkat sensor pertama (tanpa data contoh)
@@ -256,7 +203,7 @@ class TemperatureMonitoringController extends Controller
 
         return redirect()->route('monitoring.index')->with('success',
             "Perangkat terdaftar dengan ID {$p->id_perangkat}. Pakai angka ini sebagai ID_PERANGKAT pada program ESP32 "
-            . "(topik MQTT: .../sensor/{$p->id_perangkat}/data)."
+            . "(alamat kirim: /api/sensor/{$p->id_perangkat})."
         );
     }
 }
